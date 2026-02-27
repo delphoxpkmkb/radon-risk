@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radon Risk Predictor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans p-4 md:p-8 max-w-2xl mx-auto">
+
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+        <h1 class="text-3xl font-bold text-slate-900 text-center mb-2">☢️ Radon Risk Predictor</h1>
+        <p class="text-center text-slate-500 text-sm mb-6">(Screening Tool — Not a Diagnosis)</p>
+
+        <form id="radonForm" class="space-y-6">
+            
+            <div class="bg-slate-100 p-4 rounded-lg">
+                <h2 class="font-bold text-lg mb-3 border-b pb-2">Baseline Metrics</h2>
+                <label class="block mb-2 text-sm font-medium">Estimated Radon Level (Bq/m³) [Enter 100 if unsure]:
+                    <input type="number" id="radon_level" value="100" class="w-full mt-1 p-2 border rounded">
+                </label>
+                <label class="block text-sm font-medium">Years living in the house:
+                    <input type="number" id="years_exposed" value="10" class="w-full mt-1 p-2 border rounded">
+                </label>
+            </div>
+
+            <h2 class="font-bold text-lg mt-6 border-b pb-2">Part A — House Characteristics</h2>
+            <label class="block text-sm">1. Home type:
+                <select id="q1" class="w-full mt-1 p-2 border rounded bg-white">
+                    <option value="base_apt">Basement apartment</option>
+                    <option value="house_base">House with basement</option>
+                    <option value="ground">Ground-floor house</option>
+                    <option value="apt">Apartment above ground</option>
+                </select>
+            </label>
+            <label class="block text-sm">3. Time spent in basement:
+                <select id="q3" class="w-full mt-1 p-2 border rounded bg-white">
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Several times a week</option>
+                    <option value="rarely">Rarely</option>
+                    <option value="never">Never / No Basement</option>
+                </select>
+            </label>
+            <label class="block text-sm">5. Visible cracks in floors/walls:
+                <select id="q5" class="w-full mt-1 p-2 border rounded bg-white">
+                    <option value="many">Many / A few</option>
+                    <option value="none">None / Not sure</option>
+                </select>
+            </label>
+            <label class="block text-sm">7. Ventilation quality:
+                <select id="q7" class="w-full mt-1 p-2 border rounded bg-white">
+                    <option value="poor">Poor (windows rarely opened)</option>
+                    <option value="mod">Moderate / Good</option>
+                </select>
+            </label>
+            <label class="block text-sm">9. Live in uranium-rich/mining area?
+                <select id="q9" class="w-full mt-1 p-2 border rounded bg-white">
+                    <option value="yes">Yes</option>
+                    <option value="no">No / Unsure</option>
+                </select>
+            </label>
+            <label class="block text-sm">10. Ever tested for radon?
+                <select id="q10" class="w-full mt-1 p-2 border rounded bg-white">
+                    <option value="never">Never tested</option>
+                    <option value="tested">Tested</option>
+                </select>
+            </label>
+
+            <h2 class="font-bold text-lg mt-6 border-b pb-2">Part B — Lifestyle Exposure</h2>
+            <label class="block text-sm">11. Hours spent at home per day:
+                <select id="q11" class="w-full mt-1 p-2 border rounded bg-white">
+                    <option value="over12">>12 hours</option>
+                    <option value="under12">Under 12 hours</option>
+                </select>
+            </label>
+            <label class="block text-sm">12. Sleep in basement/ground room?
+                <select id="q12" class="w-full mt-1 p-2 border rounded bg-white">
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                </select>
+            </label>
+
+            <h2 class="font-bold text-lg mt-6 border-b pb-2">Part C & D — Health & Smoking</h2>
+            <p class="text-xs text-slate-500 mb-2">Check all that apply:</p>
+            <div class="space-y-2 text-sm">
+                <label class="flex items-center"><input type="checkbox" id="s1" class="mr-2"> Persistent cough lasting months</label>
+                <label class="flex items-center"><input type="checkbox" id="s2" class="mr-2"> Shortness of breath</label>
+                <label class="flex items-center"><input type="checkbox" id="s3" class="mr-2"> Chest tightness/discomfort</label>
+                <label class="flex items-center"><input type="checkbox" id="s4" class="mr-2"> Frequent respiratory infections</label>
+                <label class="flex items-center"><input type="checkbox" id="s5" class="mr-2"> Wheezing/breathing difficulty</label>
+                <label class="flex items-center"><input type="checkbox" id="s6" class="mr-2"> History of lung disease in household</label>
+            </div>
+            
+            <label class="block text-sm font-bold mt-4 text-red-600">21. Does anyone in the home smoke?
+                <select id="smoker" class="w-full mt-1 p-2 border border-red-300 rounded bg-white">
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                </select>
+            </label>
+
+            <button type="button" onclick="calculateRisk()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg mt-6 transition duration-200 shadow-md">
+                Calculate My Risk Score
+            </button>
+        </form>
+    </div>
+
+    <div id="resultsArea" class="hidden space-y-6">
+        <div id="scoreBox" class="p-6 rounded-xl shadow-lg text-center border-2">
+            <h2 class="text-2xl font-bold mb-2">Total Screening Score: <span id="displayScore"></span></h2>
+            <p id="interpretation" class="text-lg font-semibold"></p>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg">
+            <h3 class="font-bold text-lg border-b pb-2 mb-4">📈 Statistical Projections</h3>
+            <p class="text-sm mb-4">Poisson $\lambda$ (expected cases index): <strong id="lambdaVal"></strong></p>
+            <canvas id="poissonChart"></canvas>
+            
+            <p class="text-sm mt-8 mb-4">Estimated probability of at least one event: <strong id="probVal"></strong></p>
+            <canvas id="monteCarloChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Store charts so we can destroy and redraw them if the user clicks calculate twice
+        let pChart = null;
+        let mcChart = null;
+
+        // Mathematical helper functions
+        function factorial(n) {
+            if (n === 0 || n === 1) return 1;
+            let f = 1;
+            for (let i = 2; i <= n; i++) f *= i;
+            return f;
+        }
+
+        function poissonPMF(k, lam) {
+            return (Math.pow(lam, k) * Math.exp(-lam)) / factorial(k);
+        }
+
+        // Knuth's algorithm for Monte Carlo Poisson generation
+        function poissonRandom(lam) {
+            if (lam > 100) lam = 100; // Cap to prevent browser crash on crazy user input
+            let L = Math.exp(-lam);
+            let k = 0;
+            let p = 1;
+            do {
+                k++;
+                p *= Math.random();
+            } while (p > L);
+            return k - 1;
+        }
+
+        function calculateRisk() {
+            // 1. Gather variables
+            let score = 0;
+            const radon = parseFloat(document.getElementById('radon_level').value) || 0;
+            const years = parseFloat(document.getElementById('years_exposed').value) || 0;
+
+            // 2. Scoring Logic (Matching your rubric)
+            if (document.getElementById('q1').value === 'base_apt' || document.getElementById('q3').value === 'daily') score += 3;
+            if (document.getElementById('q5').value === 'many') score += 2;
+            if (document.getElementById('q7').value === 'poor') score += 2;
+            if (document.getElementById('q9').value === 'yes') score += 3;
+            if (document.getElementById('q10').value === 'never') score += 3;
+            if (document.getElementById('q11').value === 'over12') score += 2;
+            if (document.getElementById('q12').value === 'yes') score += 3;
+
+            // Health Symptoms
+            ['s1','s2','s3','s4','s5','s6'].forEach(id => {
+                if(document.getElementById(id).checked) score += 1;
+            });
+
+            // 3. UI Updates for Score
+            document.getElementById('resultsArea').classList.remove('hidden');
+            document.getElementById('displayScore').innerText = score;
+            
+            const scoreBox = document.getElementById('scoreBox');
+            const interpText = document.getElementById('interpretation');
+            
+            if (score <= 5) {
+                scoreBox.className = "p-6 rounded-xl shadow-lg text-center border-2 border-green-500 bg-green-50 text-green-800";
+                interpText.innerText = "Low apparent risk.";
+            } else if (score <= 10) {
+                scoreBox.className = "p-6 rounded-xl shadow-lg text-center border-2 border-yellow-500 bg-yellow-50 text-yellow-800";
+                interpText.innerText = "Moderate risk → testing recommended.";
+            } else if (score <= 15) {
+                scoreBox.className = "p-6 rounded-xl shadow-lg text-center border-2 border-orange-500 bg-orange-50 text-orange-800";
+                interpText.innerText = "High risk → test soon.";
+            } else {
+                scoreBox.className = "p-6 rounded-xl shadow-lg text-center border-2 border-red-500 bg-red-50 text-red-800";
+                interpText.innerText = "Very high → urgent testing advised.";
+            }
+
+            // 4. Mathematical Projections
+            let risk_factor = 1.0 + (score * 0.1);
+            if (document.getElementById('smoker').value === 'yes') risk_factor *= 3;
+
+            const lam = (radon / 100) * (years / 10) * risk_factor;
+            document.getElementById('lambdaVal').innerText = lam.toFixed(3);
+
+            // Generate Poisson Data
+            const labels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+            const pData = labels.map(k => poissonPMF(k, lam));
+
+            // Generate Monte Carlo Data (10,000 simulations)
+            const simulations = 10000;
+            const mcSamples = [];
+            let eventsOverZero = 0;
+
+            for(let i=0; i<simulations; i++) {
+                let r = poissonRandom(lam);
+                mcSamples.push(r);
+                if (r > 0) eventsOverZero++;
+            }
+            
+            document.getElementById('probVal').innerText = (eventsOverZero / simulations).toFixed(3);
+
+            // Tally frequencies for the MC histogram
+            const freq = new Array(10).fill(0);
+            mcSamples.forEach(val => {
+                if (val < 10) freq[val]++;
+            });
+            const mcData = freq.map(f => f / simulations);
+
+            // 5. Draw Charts
+            if (pChart) pChart.destroy();
+            pChart = new Chart(document.getElementById('poissonChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Probability',
+                        data: pData,
+                        backgroundColor: '#3b82f6'
+                    }]
+                }
+            });
+
+            if (mcChart) mcChart.destroy();
+            mcChart = new Chart(document.getElementById('monteCarloChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Frequency',
+                        data: mcData,
+                        backgroundColor: '#f97316'
+                    }]
+                }
+            });
+            
+            // Scroll down to results smoothly
+            document.getElementById('resultsArea').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
